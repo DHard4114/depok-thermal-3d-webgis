@@ -1,0 +1,98 @@
+{
+  "best_model": "Random Forest",
+  "cv_metrics": [
+    {
+      "Model": "OLS Linear Regression",
+      "CV_R2": 0.6958,
+      "CV_RMSE_C": 1.617,
+      "CV_MAE_C": 1.2573
+    },
+    {
+      "Model": "Random Forest",
+      "CV_R2": 0.8614,
+      "CV_RMSE_C": 1.0914,
+      "CV_MAE_C": 0.8205
+    },
+    {
+      "Model": "XGBoost",
+      "CV_R2": 0.8611,
+      "CV_RMSE_C": 1.0926,
+      "CV_MAE_C": 0.8366
+    }
+  ],
+  "shap_importance": [
+    {
+      "feature": "NDBI",
+      "label": "Indeks Terbangun (NDBI)",
+      "mean_abs_shap_c": 1.1965,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.957
+    },
+    {
+      "feature": "Dist_Green_m",
+      "label": "Jarak ke Vegetasi Rapat (m)",
+      "mean_abs_shap_c": 0.744,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.785
+    },
+    {
+      "feature": "Dist_Blue_m",
+      "label": "Jarak ke Badan Air (m)",
+      "mean_abs_shap_c": 0.4544,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.826
+    },
+    {
+      "feature": "Elevation_m",
+      "label": "Elevasi DEM (m)",
+      "mean_abs_shap_c": 0.2665,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.643
+    },
+    {
+      "feature": "NDVI",
+      "label": "Indeks Vegetasi (NDVI)",
+      "mean_abs_shap_c": 0.1361,
+      "direction": "Mendinginkan (-)",
+      "corr_with_shap": -0.658
+    },
+    {
+      "feature": "Urban_Intensity",
+      "label": "Intensitas Urban & Bangunan",
+      "mean_abs_shap_c": 0.1105,
+      "direction": "Mendinginkan (-)",
+      "corr_with_shap": -0.185
+    },
+    {
+      "feature": "NDWI",
+      "label": "Indeks Badan Air (NDWI)",
+      "mean_abs_shap_c": 0.092,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.149
+    },
+    {
+      "feature": "Slope_deg",
+      "label": "Kemiringan Lereng (deg)",
+      "mean_abs_shap_c": 0.0668,
+      "direction": "Mendinginkan (-)",
+      "corr_with_shap": -0.694
+    },
+    {
+      "feature": "Aspect_sin",
+      "label": "Arah Lereng Timur-Barat (sin)",
+      "mean_abs_shap_c": 0.0339,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.586
+    },
+    {
+      "feature": "Aspect_cos",
+      "label": "Arah Lereng Utara-Selatan (cos)",
+      "mean_abs_shap_c": 0.0193,
+      "direction": "Memanaskan (+)",
+      "corr_with_shap": 0.264
+    }
+  ],
+  "train_r2": 0.9215,
+  "train_rmse_c": 0.8216,
+  "train_mae_c": 0.6099
+}

@@ -1,0 +1,276 @@
+{
+  "author": "Daffa Hardhan (2306161763)",
+  "aoi_bbox_wgs84": [
+    106.808,
+    -6.395,
+    106.852,
+    -6.348
+  ],
+  "valid_pixels": 28199,
+  "osm_buildings_count": 5809,
+  "landsat": {
+    "scene_id": "LC09_L2SP_122065_20260906_02_T1",
+    "platform": "landsat-9",
+    "acquisition_date": "2026-09-06",
+    "acquisition_time_utc": "03:00:25",
+    "cloud_cover_pct": 6.47,
+    "aoi_cloud_cover_pct": 0.0,
+    "wrs_path": "122",
+    "wrs_row": "065",
+    "bgi_reference_lst_c": 39.03,
+    "lst_min_c": 32.39,
+    "lst_mean_c": 43.1,
+    "lst_max_c": 49.95,
+    "suhii_max_c": 10.92
+  },
+  "sentinel2": {
+    "scene_id": "S2C_MSIL2A_20260905T025521_R032_T48MYU_20260905T071511",
+    "platform": "Sentinel-2C",
+    "acquisition_date": "2026-09-05",
+    "cloud_cover_pct": 0.06,
+    "spatial_resolution_m": 10
+  },
+  "meteorology": {
+    "date": "2026-09-06",
+    "overpass_hour_wib": "10:00 WIB",
+    "air_temp_overpass_c": 31.9,
+    "air_temp_daily_max_c": 36.8,
+    "air_temp_daily_min_c": 23.9,
+    "rh_overpass_pct": 43,
+    "wind_speed_overpass_kmh": 1.7,
+    "solar_rad_overpass_wm2": 725.0,
+    "hourly_temp_c": [
+      27.4,
+      27.2,
+      26.2,
+      25.0,
+      24.2,
+      24.1,
+      23.9,
+      25.7,
+      28.2,
+      30.1,
+      31.9,
+      33.3,
+      34.4,
+      35.6,
+      36.8,
+      35.4,
+      31.8,
+      31.1,
+      29.9,
+      29.6,
+      29.2,
+      28.6,
+      28.0,
+      27.4
+    ],
+    "hourly_times": [
+      "2026-09-06T00:00",
+      "2026-09-06T01:00",
+      "2026-09-06T02:00",
+      "2026-09-06T03:00",
+      "2026-09-06T04:00",
+      "2026-09-06T05:00",
+      "2026-09-06T06:00",
+      "2026-09-06T07:00",
+      "2026-09-06T08:00",
+      "2026-09-06T09:00",
+      "2026-09-06T10:00",
+      "2026-09-06T11:00",
+      "2026-09-06T12:00",
+      "2026-09-06T13:00",
+      "2026-09-06T14:00",
+      "2026-09-06T15:00",
+      "2026-09-06T16:00",
+      "2026-09-06T17:00",
+      "2026-09-06T18:00",
+      "2026-09-06T19:00",
+      "2026-09-06T20:00",
+      "2026-09-06T21:00",
+      "2026-09-06T22:00",
+      "2026-09-06T23:00"
+    ]
+  },
+  "terrain": {
+    "tile_id": "Copernicus_DSM_COG_10_S07_00_E106_00_DEM",
+    "resolution_m": 30,
+    "elev_min_m": 41.93,
+    "elev_mean_m": 73.92,
+    "elev_max_m": 107.43,
+    "slope_mean_deg": 2.99,
+    "slope_max_deg": 22.43
+  },
+  "profile_ui_to_ciliwung": {
+    "total_distance_km": 2.078,
+    "max_uphill_pct": 52.93,
+    "max_downhill_pct": -44.06,
+    "avg_uphill_pct": 14.34,
+    "avg_downhill_pct": -13.67
+  },
+  "viewshed": {
+    "observer_latlon": [
+      -6.3645,
+      106.8285
+    ],
+    "observer_ground_elev_m": 78.09,
+    "observer_height_m": 15.0,
+    "radius_m": 2200.0,
+    "visible_cells": 8026,
+    "visible_area_km2": 7.223,
+    "visibility_pct": 49.79
+  },
+  "land_cover_stats": [
+    {
+      "LandCover_Label": "Badan Air (Blue)",
+      "pixel_count": 86,
+      "lst_mean_c": 36.573001861572266,
+      "lst_std_c": 2.197999954223633,
+      "lst_max_c": 41.51900100708008,
+      "ndvi_mean": 0.05900000035762787,
+      "ndbi_mean": -0.2029999941587448
+    },
+    {
+      "LandCover_Label": "Kawasan Terbangun",
+      "pixel_count": 18064,
+      "lst_mean_c": 44.513999938964844,
+      "lst_std_c": 1.784999966621399,
+      "lst_max_c": 49.946998596191406,
+      "ndvi_mean": 0.2150000035762787,
+      "ndbi_mean": 0.09000000357627869
+    },
+    {
+      "LandCover_Label": "Lahan Terbuka / Campuran",
+      "pixel_count": 5113,
+      "lst_mean_c": 42.112998962402344,
+      "lst_std_c": 2.0350000858306885,
+      "lst_max_c": 48.35200119018555,
+      "ndvi_mean": 0.35199999809265137,
+      "ndbi_mean": -0.04699999839067459
+    },
+    {
+      "LandCover_Label": "Vegetasi Rapat (Green)",
+      "pixel_count": 4936,
+      "lst_mean_c": 39.07400131225586,
+      "lst_std_c": 2.7980000972747803,
+      "lst_max_c": 47.053001403808594,
+      "ndvi_mean": 0.5889999866485596,
+      "ndbi_mean": -0.19300000369548798
+    }
+  ],
+  "xai": {
+    "best_model": "Random Forest",
+    "cv_metrics": [
+      {
+        "Model": "OLS Linear Regression",
+        "CV_R2": 0.6958,
+        "CV_RMSE_C": 1.617,
+        "CV_MAE_C": 1.2573
+      },
+      {
+        "Model": "Random Forest",
+        "CV_R2": 0.8614,
+        "CV_RMSE_C": 1.0914,
+        "CV_MAE_C": 0.8205
+      },
+      {
+        "Model": "XGBoost",
+        "CV_R2": 0.8611,
+        "CV_RMSE_C": 1.0926,
+        "CV_MAE_C": 0.8366
+      }
+    ],
+    "shap_importance": [
+      {
+        "feature": "NDBI",
+        "label": "Indeks Terbangun (NDBI)",
+        "mean_abs_shap_c": 1.1965,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.957
+      },
+      {
+        "feature": "Dist_Green_m",
+        "label": "Jarak ke Vegetasi Rapat (m)",
+        "mean_abs_shap_c": 0.744,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.785
+      },
+      {
+        "feature": "Dist_Blue_m",
+        "label": "Jarak ke Badan Air (m)",
+        "mean_abs_shap_c": 0.4544,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.826
+      },
+      {
+        "feature": "Elevation_m",
+        "label": "Elevasi DEM (m)",
+        "mean_abs_shap_c": 0.2665,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.643
+      },
+      {
+        "feature": "NDVI",
+        "label": "Indeks Vegetasi (NDVI)",
+        "mean_abs_shap_c": 0.1361,
+        "direction": "Mendinginkan (-)",
+        "corr_with_shap": -0.658
+      },
+      {
+        "feature": "Urban_Intensity",
+        "label": "Intensitas Urban & Bangunan",
+        "mean_abs_shap_c": 0.1105,
+        "direction": "Mendinginkan (-)",
+        "corr_with_shap": -0.185
+      },
+      {
+        "feature": "NDWI",
+        "label": "Indeks Badan Air (NDWI)",
+        "mean_abs_shap_c": 0.092,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.149
+      },
+      {
+        "feature": "Slope_deg",
+        "label": "Kemiringan Lereng (deg)",
+        "mean_abs_shap_c": 0.0668,
+        "direction": "Mendinginkan (-)",
+        "corr_with_shap": -0.694
+      },
+      {
+        "feature": "Aspect_sin",
+        "label": "Arah Lereng Timur-Barat (sin)",
+        "mean_abs_shap_c": 0.0339,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.586
+      },
+      {
+        "feature": "Aspect_cos",
+        "label": "Arah Lereng Utara-Selatan (cos)",
+        "mean_abs_shap_c": 0.0193,
+        "direction": "Memanaskan (+)",
+        "corr_with_shap": 0.264
+      }
+    ],
+    "train_r2": 0.9215,
+    "train_rmse_c": 0.8216,
+    "train_mae_c": 0.6099
+  },
+  "simulation_moderate_15pct": {
+    "hotspot_threshold_c": 44.0,
+    "mean_cooling_all_c": -0.351,
+    "mean_cooling_urban_c": -0.427,
+    "max_cooling_urban_c": -4.57,
+    "hotspots_extreme_before": 10886,
+    "hotspots_extreme_after": 8378
+  },
+  "simulation_ambitious_30pct": {
+    "hotspot_threshold_c": 44.0,
+    "mean_cooling_all_c": -0.629,
+    "mean_cooling_urban_c": -0.766,
+    "max_cooling_urban_c": -5.44,
+    "hotspots_extreme_before": 10886,
+    "hotspots_extreme_after": 6769
+  },
+  "kmz_export": "Depok_UHI_3D_Prism.kmz"
+}
