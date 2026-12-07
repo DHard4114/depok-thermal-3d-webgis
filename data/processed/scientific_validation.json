@@ -1,0 +1,78 @@
+{
+  "cross_sensor_harmonization": {
+    "s2_vs_l9_ndvi_pearson_r": 0.9295,
+    "s2_vs_l9_ndvi_spearman_rho": 0.903,
+    "s2_vs_l9_ndvi_rmse": 0.13,
+    "s2_ndvi_vs_l9_lst_pearson_r": -0.681,
+    "s2_ndvi_vs_l9_lst_spearman_rho": -0.612
+  },
+  "spatial_block_cv": [
+    {
+      "Model": "OLS Linear Regression",
+      "Spatial_CV_R2": 0.5031,
+      "Spatial_CV_RMSE_C": 1.7769,
+      "Spatial_CV_MAE_C": 1.4099
+    },
+    {
+      "Model": "Random Forest",
+      "Spatial_CV_R2": 0.5358,
+      "Spatial_CV_RMSE_C": 1.7151,
+      "Spatial_CV_MAE_C": 1.3546
+    },
+    {
+      "Model": "XGBoost",
+      "Spatial_CV_R2": 0.5267,
+      "Spatial_CV_RMSE_C": 1.743,
+      "Spatial_CV_MAE_C": 1.3796
+    }
+  ],
+  "multi_temporal_3dates": [
+    {
+      "scene_id": "LC08_L2SP_122065_20260829_02_T1",
+      "platform": "Landsat-8",
+      "date": "2026-08-29",
+      "air_temp_10wib_c": 30.4,
+      "rh_10wib_pct": 50,
+      "lst_mean_c": 42.58,
+      "lst_max_c": 50.11,
+      "lst_water_c": 36.31,
+      "lst_veg_c": 38.52,
+      "lst_urban_c": 44.04,
+      "cooling_water_vs_urban_c": -7.73,
+      "cooling_veg_vs_urban_c": -5.52
+    },
+    {
+      "scene_id": "LC09_L2SP_122065_20260906_02_T1",
+      "platform": "Landsat-9",
+      "date": "2026-09-06",
+      "air_temp_10wib_c": 31.9,
+      "rh_10wib_pct": 43,
+      "lst_mean_c": 43.1,
+      "lst_max_c": 49.95,
+      "lst_water_c": 36.57,
+      "lst_veg_c": 39.07,
+      "lst_urban_c": 44.51,
+      "cooling_water_vs_urban_c": -7.94,
+      "cooling_veg_vs_urban_c": -5.44
+    },
+    {
+      "scene_id": "LC08_L2SP_122065_20261016_02_T1",
+      "platform": "Landsat-8",
+      "date": "2026-10-16",
+      "air_temp_10wib_c": 32.0,
+      "rh_10wib_pct": 51,
+      "lst_mean_c": 43.04,
+      "lst_max_c": 50.65,
+      "lst_water_c": 36.46,
+      "lst_veg_c": 38.71,
+      "lst_urban_c": 44.59,
+      "cooling_water_vs_urban_c": -8.13,
+      "cooling_veg_vs_urban_c": -5.89
+    }
+  ],
+  "spatial_pattern_stability_r": {
+    "2026-08-29_vs_2026-09-06": 0.9089,
+    "2026-09-06_vs_2026-10-16": 0.9582,
+    "2026-08-29_vs_2026-10-16": 0.9161
+  }
+}

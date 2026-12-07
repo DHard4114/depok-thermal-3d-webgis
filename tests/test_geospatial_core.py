@@ -97,6 +97,12 @@ class TestGeospatialCore(unittest.TestCase):
         ):
             self.assertTrue((config.FIGURES_DIR / fig_name).exists(), f"Gambar {fig_name} hilang")
 
+        val_path = config.PROCESSED_DIR / "scientific_validation.json"
+        self.assertTrue(val_path.exists(), "scientific_validation.json belum tersedia")
+        val = json.loads(val_path.read_text(encoding="utf-8"))
+        self.assertGreater(val["cross_sensor_harmonization"]["s2_vs_l9_ndvi_pearson_r"], 0.90)
+        self.assertEqual(len(val["multi_temporal_3dates"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
