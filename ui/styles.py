@@ -259,6 +259,99 @@ CUSTOM_CSS = """
     color: #0F172A;
     margin: 0 0 0.75rem 0;
   }
+
+  /* Kotak legenda warna & keterangan sensor (bebas emoji) */
+  .legend-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-left: 3px solid #0F4C81;
+    border-radius: 8px;
+    padding: 0.62rem 0.85rem;
+    margin-top: 0.45rem;
+    margin-bottom: 0.65rem;
+  }
+  .legend-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.42rem;
+    flex-wrap: wrap;
+  }
+  .legend-title {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #334155;
+  }
+  .sensor-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #0F4C81;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+  }
+  .sensor-tag-thermal {
+    color: #B91C1C;
+    background: #FEF2F2;
+    border-color: #FECACA;
+  }
+  .legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem 0.75rem;
+    align-items: center;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-size: 0.76rem;
+    color: #1E293B;
+    line-height: 1.3;
+  }
+  .legend-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+    flex-shrink: 0;
+    border: 1px solid rgba(15, 23, 42, 0.2);
+  }
+  .legend-note {
+    font-size: 0.75rem;
+    color: #475569;
+    margin-top: 0.42rem;
+    line-height: 1.4;
+  }
+
+  /* Strip statistik dinamis mengikuti layer aktif */
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    margin-top: 0.4rem;
+    margin-bottom: 0.45rem;
+  }
+  .stat-cell-k {
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748B;
+  }
+  .stat-cell-v {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0F172A;
+  }
 </style>
 """
 

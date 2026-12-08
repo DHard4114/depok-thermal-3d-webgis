@@ -6,8 +6,8 @@ Mata Kuliah   : Teknologi Geospasial — Tugas Pengganti UAS (TPUAS)
 Modul         : Komponen Sidebar, KPI & Lima Tab Interaktif (ui/tabs.py)
 
 Modul ini saya susun sebagai kumpulan komponen antarmuka modular tanpa emoji
-untuk setiap cakupan bab pasca-UTS (Bab 9 hingga Bab 15) sehingga tampilannya
-elegan, rapi, dan konsisten dengan standar publikasi ilmiah.
+untuk setiap cakupan bab pasca-UTS (Bab 9 hingga Bab 15) lengkap dengan kotak
+legenda warna, label jenis sensor, dan ringkasan statistik dinamis per layer.
 """
 
 from __future__ import annotations
@@ -27,6 +27,18 @@ from src.xai_model import simulate_bgi_mitigation
 from ui.map_3d import build_3d_deck
 
 PLOTLY_TEMPLATE = "plotly_white"
+
+# Skala warna diskrit 4 kelas tutupan lahan (0: Air, 1: Vegetasi, 2: Terbuka, 3: Terbangun)
+LAND_COVER_COLORSCALE = [
+    [0.00, "#0284C7"],
+    [0.25, "#0284C7"],
+    [0.25, "#15803D"],
+    [0.50, "#15803D"],
+    [0.50, "#EAB308"],
+    [0.75, "#EAB308"],
+    [0.75, "#DC2626"],
+    [1.00, "#DC2626"],
+]
 
 
 def _platform_label(summary: dict[str, Any]) -> str:
@@ -53,6 +65,55 @@ def _render_section_header(kicker: str, title: str) -> None:
     st.markdown(
         f'<div class="section-kicker">{kicker}</div>'
         f'<div class="section-heading">{title}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_color_legend(
+    title: str,
+    sensor_badge: str,
+    items: list[tuple[str, str]],
+    note: str = "",
+    is_thermal: bool = False,
+) -> None:
+    """
+    Saya merender kotak legenda warna terstruktur lengkap dengan penanda jenis
+    sensor (optik/termal/radar) dan keterangan arti tiap warna agar pengguna tidak
+    bingung membaca peta maupun citra satelit.
+    """
+    badge_cls = "sensor-tag sensor-tag-thermal" if is_thermal else "sensor-tag"
+    swatches_html = "".join(
+        f'<span class="legend-item">'
+        f'<span class="legend-swatch" style="background:{hex_col};"></span>'
+        f'{label}</span>'
+        for hex_col, label in items
+    )
+    note_html = f'<div class="legend-note">{note}</div>' if note else ""
+    st.markdown(
+        '<div class="legend-box">'
+        '<div class="legend-header">'
+        f'<span class="legend-title">{title}</span>'
+        f'<span class="{badge_cls}">{sensor_badge}</span>'
+        '</div>'
+        f'<div class="legend-items">{swatches_html}</div>'
+        f'{note_html}'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_stat_strip(stats: list[tuple[str, str]]) -> None:
+    """
+    Saya merender pita metrik ringkas dinamis (Min, Rata-rata, Maks atau proporsi)
+    yang langsung diperbarui setiap kali pengguna mengganti layer aktif.
+    """
+    cols_css = f"repeat({len(stats)}, minmax(0, 1fr))"
+    cells_html = "".join(
+        f'<div><div class="stat-cell-k">{k}</div><div class="stat-cell-v">{v}</div></div>'
+        for k, v in stats
+    )
+    st.markdown(
+        f'<div class="stat-strip" style="grid-template-columns:{cols_css};">{cells_html}</div>',
         unsafe_allow_html=True,
     )
 
@@ -182,13 +243,102 @@ def render_kpi_header(summary: dict[str, Any]) -> None:
 def render_tab_multispectral(summary: dict[str, Any], rasters: dict[str, np.ndarray]) -> None:
     """
     Saya merender Tab 1 (Bab 9-11): pembandingan komposit RGB Sentinel-2 10 m
-    dan Landsat 9 30 m, layer indeks spektral (NDVI/NDBI/NDWI), dan statistik tutupan lahan.
+    dan Landsat 9 30 m, layer indeks spektral (NDVI/NDBI/NDWI), klasifikasi 4 kelas
+    berlegenda warna diskrit, statistik dinamis layer aktif, dan rekap global tutupan lahan.
     """
     plat_lbl = _platform_label(summary)
     _render_section_header(
         "Modul 01 / Bab 9, 10, dan 11",
         f"Inspeksi Citra Multi-Sensor (Sentinel-2C 10 m vs {plat_lbl} 30 m) & Indeks Spektral",
     )
+
+    comp_meta = {
+        "comp_sentinel2_10m_natural.png": (
+            "Sensor Optik 10 m (Bukan Suhu)",
+            [
+                ("#14532D", "Hijau Gelap: Kanopi Hutan UI"),
+                ("#94A3B8", "Abu-abu / Terang: Atap & jalan Margonda"),
+                ("#0F172A", "Gelap / Biru Tua: Danau & situ"),
+            ],
+            "Warna alami (Red-Green-Blue) beresolusi 10 m untuk mengenali bentuk bangunan, jalan, dan taman secara detail.",
+        ),
+        "comp_sentinel2_10m_cir.png": (
+            "Sensor Optik NIR 10 m (Bukan Suhu)",
+            [
+                ("#DC2626", "Merah Terang: Vegetasi rapat & sehat"),
+                ("#64748B", "Abu-abu / Sian: Beton, aspal & gedung"),
+                ("#0F172A", "Hitam / Biru Tua: Badan air"),
+            ],
+            "Komposit Color Infrared (NIR-Red-Green): daun sehat memantulkan inframerah dekat kuat sehingga menyala merah terang.",
+        ),
+        "comp_landsat_432_natural.png": (
+            "Sensor Optik 30 m (Bukan Suhu)",
+            [
+                ("#166534", "Hijau: Area vegetasi"),
+                ("#CBD5E1", "Abu-abu / Terang: Kawasan terbangun"),
+                ("#1E293B", "Gelap: Badan air"),
+            ],
+            "Warna alami Landsat 9 (Band 4-3-2, 30 m) sebagai pembanding langsung ketajaman spasial melawan Sentinel-2C 10 m.",
+        ),
+        "comp_landsat_543_cir.png": (
+            "Sensor Optik NIR 30 m (Bukan Suhu)",
+            [
+                ("#DC2626", "Merah: Vegetasi rapat"),
+                ("#94A3B8", "Abu-abu / Biru Muda: Permukaan kedap air"),
+                ("#0F172A", "Hitam: Badan air"),
+            ],
+            "Komposit Color Infrared Landsat 9 (Band 5-4-3) untuk memisahkan batas hutan kota UI dari permukiman padat.",
+        ),
+        "comp_landsat_753_urban.png": (
+            "Sensor Optik SWIR 30 m (Bukan Suhu)",
+            [
+                ("#9333EA", "Ungu / Magenta: Beton, aspal & atap urban"),
+                ("#16A34A", "Hijau Terang: Vegetasi"),
+                ("#0F172A", "Biru Tua / Hitam: Badan air"),
+            ],
+            "Komposit False Color Urban (Band 7-5-3) memanfaatkan kanal SWIR untuk menonjolkan kepadatan material terbangun.",
+        ),
+    }
+
+    idx_meta = {
+        "ndvi": (
+            "Indeks Optik (NIR & Red)",
+            [
+                ("#B91C1C", "Merah (< 0,20): Beton / minim pohon"),
+                ("#FACC15", "Kuning (0,20 - 0,45): Campuran / semak"),
+                ("#15803D", "Hijau Tua (>= 0,45): Vegetasi rapat (Hutan UI)"),
+            ],
+            "Mengukur kerapatan vegetasi hijau (rentang -1 hingga +1). Semakin tinggi NDVI, efek naungan dan pendinginan makin kuat.",
+        ),
+        "ndbi": (
+            "Indeks Optik (SWIR & NIR)",
+            [
+                ("#1D4ED8", "Biru (< -0,10): Vegetasi / badan air"),
+                ("#F8FAFC", "Putih (~0,00): Zona transisi"),
+                ("#B91C1C", "Merah Tua (> 0,05): Kawasan terbangun padat"),
+            ],
+            "Mengukur kepadatan permukaan kedap air (beton, aspal, atap). Variabel pemicu panas terkuat pada model TreeSHAP.",
+        ),
+        "ndwi": (
+            "Indeks Optik (Green & NIR)",
+            [
+                ("#EFF6FF", "Biru Sangat Pucat (< -0,20): Daratan / bangunan"),
+                ("#60A5FA", "Biru Sedang (-0,10 - 0,00): Lahan lembap"),
+                ("#1E3A8A", "Biru Pekat (> 0,00): Badan air / Danau UI"),
+            ],
+            "Mendeteksi permukaan air terbuka (danau, situ, dan koridor sungai) yang berperan sebagai zona pendingin alami.",
+        ),
+        "land_cover": (
+            "Klasifikasi 4 Kelas (Optik 30 m)",
+            [
+                ("#0284C7", "0: Badan Air (Blue)"),
+                ("#15803D", "1: Vegetasi Rapat (Green)"),
+                ("#EAB308", "2: Lahan Terbuka / Campuran"),
+                ("#DC2626", "3: Kawasan Terbangun"),
+            ],
+            "Pengelompokan otomatis 28.199 piksel berdasarkan ambang NDVI, NDBI, dan MNDWI. Kelas ini menjadi dasar tabel statistik di bawah.",
+        ),
+    }
 
     c_left, c_right = st.columns([1.05, 1.0])
     with c_left:
@@ -205,6 +355,8 @@ def render_tab_multispectral(summary: dict[str, Any], rasters: dict[str, np.ndar
         )
         img_path = config.PROCESSED_DIR / comp_choice[1]
         st.image(Image.open(img_path), caption=f"{comp_choice[0]} — Koridor UI, Beji, dan Margonda, Kota Depok", width="stretch")
+        sensor_l, items_l, note_l = comp_meta[comp_choice[1]]
+        _render_color_legend("Panduan Warna Komposit", sensor_l, items_l, note=note_l)
 
     with c_right:
         idx_choice = st.selectbox(
@@ -213,20 +365,74 @@ def render_tab_multispectral(summary: dict[str, Any], rasters: dict[str, np.ndar
                 ("NDVI (Indeks Vegetasi)", "ndvi", "RdYlGn"),
                 ("NDBI (Indeks Kawasan Terbangun)", "ndbi", "RdBu_r"),
                 ("NDWI (Indeks Badan Air)", "ndwi", "Blues"),
-                ("Klasifikasi Tutupan Lahan (4 Kelas)", "land_cover", "Turbo"),
+                ("Klasifikasi Tutupan Lahan (4 Kelas)", "land_cover", "discrete"),
             ],
             format_func=lambda x: x[0],
         )
-        fig_idx = px.imshow(
-            rasters[idx_choice[1]],
-            color_continuous_scale=idx_choice[2],
-            title=f"Peta {idx_choice[0]} Kota Depok (30 m)",
-        )
-        fig_idx.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
-        fig_idx.update_layout(template=PLOTLY_TEMPLATE, height=430, margin=dict(l=10, r=10, t=42, b=10))
+        arr = rasters[idx_choice[1]]
+        if idx_choice[1] == "land_cover":
+            fig_idx = go.Figure(
+                data=go.Heatmap(
+                    z=arr,
+                    colorscale=LAND_COVER_COLORSCALE,
+                    zmin=-0.5,
+                    zmax=3.5,
+                    colorbar=dict(
+                        title="Kelas",
+                        tickmode="array",
+                        tickvals=[0, 1, 2, 3],
+                        ticktext=["0: Air", "1: Vegetasi", "2: Terbuka", "3: Terbangun"],
+                    ),
+                )
+            )
+            fig_idx.update_yaxes(autorange="reversed", showticklabels=False)
+            fig_idx.update_xaxes(showticklabels=False)
+            fig_idx.update_layout(
+                template=PLOTLY_TEMPLATE,
+                title="Peta Klasifikasi Tutupan Lahan 4 Kelas Kota Depok (30 m)",
+                height=420,
+                margin=dict(l=10, r=10, t=42, b=10),
+            )
+        else:
+            fig_idx = px.imshow(
+                arr,
+                color_continuous_scale=idx_choice[2],
+                title=f"Peta {idx_choice[0]} Kota Depok (30 m)",
+            )
+            fig_idx.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
+            fig_idx.update_layout(template=PLOTLY_TEMPLATE, height=420, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_idx, width="stretch")
 
-    st.markdown("##### Ringkasan Statistik per Kelas Tutupan Lahan")
+        # Statistik dinamis mengikuti pilihan dropdown layer kanan
+        valid_vals = arr[np.isfinite(arr)]
+        if idx_choice[1] == "land_cover":
+            total_n = max(len(valid_vals), 1)
+            pct_urban = float(np.sum(valid_vals == 3)) / total_n * 100.0
+            pct_veg = float(np.sum(valid_vals == 1)) / total_n * 100.0
+            pct_open = float(np.sum(valid_vals == 2)) / total_n * 100.0
+            pct_water = float(np.sum(valid_vals == 0)) / total_n * 100.0
+            _render_stat_strip([
+                ("Terbangun", f"{pct_urban:.1f}%"),
+                ("Terbuka / Campuran", f"{pct_open:.1f}%"),
+                ("Vegetasi Rapat", f"{pct_veg:.1f}%"),
+                ("Badan Air", f"{pct_water:.1f}%"),
+            ])
+        else:
+            _render_stat_strip([
+                ("Minimum Layer", f"{float(np.min(valid_vals)):.3f}"),
+                ("Rata-rata Layer", f"{float(np.mean(valid_vals)):.3f}"),
+                ("Maksimum Layer", f"{float(np.max(valid_vals)):.3f}"),
+            ])
+
+        sensor_r, items_r, note_r = idx_meta[idx_choice[1]]
+        _render_color_legend("Panduan Warna Layer Aktif", sensor_r, items_r, note=note_r)
+
+    st.markdown("##### Ringkasan Statistik Global per Kelas Tutupan Lahan (Tetap untuk Seluruh Depok)")
+    st.caption(
+        "Tabel ini merangkum seluruh 28.199 piksel Depok berdasarkan 4 kelas hasil Klasifikasi Tutupan Lahan "
+        "dan menghubungkannya dengan suhu permukaan LST dari sensor termal Landsat 9 Band 10 (nilainya tetap "
+        "sebagai rujukan global walaupun layer visualisasi di atas diganti)."
+    )
     lc_df = pd.DataFrame(summary["land_cover_stats"]).rename(
         columns={
             "LandCover_Label": "Kelas Tutupan Lahan",
@@ -274,8 +480,20 @@ def render_tab_climate_bgi(
             title=f"Suhu Permukaan Tanah / LST {plat_lbl} Band 10 (°C)",
         )
         fig_lst.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
-        fig_lst.update_layout(template=PLOTLY_TEMPLATE, height=415, margin=dict(l=10, r=10, t=42, b=10))
+        fig_lst.update_layout(template=PLOTLY_TEMPLATE, height=405, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_lst, width="stretch")
+        _render_color_legend(
+            "Skala Suhu Permukaan (LST)",
+            f"Sensor Termal {plat_lbl} Band 10",
+            [
+                ("#280B53", "Ungu Gelap (32 - 38 °C): Danau & Hutan UI"),
+                ("#B63679", "Magenta (39 - 42 °C): Vegetasi / Campuran"),
+                ("#FB8861", "Oranye (43 - 45 °C): Permukiman padat"),
+                ("#FCFFA4", "Kuning Terang (46 - 50 °C): Hotspot ekstrem"),
+            ],
+            note="Satu-satunya layer yang diukur langsung dari sensor radiasi termal (lwir11) dalam satuan derajat Celcius.",
+            is_thermal=True,
+        )
 
     with col_b:
         fig_box = px.box(
@@ -287,8 +505,18 @@ def render_tab_climate_bgi(
             title="Distribusi LST: Blue-Green Infrastructure vs Kawasan Terbangun",
             labels={"LandCover_Label": "Kelas Tutupan Lahan", "LST_C": "LST (°C)"},
         )
-        fig_box.update_layout(template=PLOTLY_TEMPLATE, height=415, showlegend=False, margin=dict(l=10, r=10, t=42, b=10))
+        fig_box.update_layout(template=PLOTLY_TEMPLATE, height=405, showlegend=False, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_box, width="stretch")
+        _render_color_legend(
+            "Interpretasi Pendinginan BGI",
+            "Perbandingan 4 Kelas Lahan",
+            [
+                ("#0284C7", "Badan Air: -7,94 °C vs urban"),
+                ("#15803D", "Vegetasi Rapat: -5,44 °C vs urban"),
+                ("#DC2626", "Kawasan Terbangun: rerata 44,51 °C"),
+            ],
+            note="Garis tengah tiap kotak menunjukkan nilai median suhu; posisi kotak Badan Air dan Vegetasi jauh lebih rendah daripada Kawasan Terbangun.",
+        )
 
     meteo = summary["meteorology"]
     hours = [t[-5:] for t in meteo["hourly_times"]]
@@ -367,6 +595,46 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
         "Analisis Medan Digital (Copernicus DEM 30 m): Hillshade, Slope, Profil & Viewshed",
     )
 
+    terrain_legends = {
+        "Elevasi (m)": (
+            "Sensor Radar DEM 30 m",
+            [
+                ("#1D4ED8", "Biru / Hijau (42 - 60 m): Lembah Sungai Ciliwung"),
+                ("#D97706", "Kuning / Cokelat (65 - 85 m): Dataran UI & Beji"),
+                ("#F8FAFC", "Terang (90 - 107 m): Punggungan tinggi selatan"),
+            ],
+            "Ketinggian permukaan tanah di atas permukaan laut (m dpl) dari Copernicus DEM GLO-30.",
+        ),
+        "Hillshade (45°/315°)": (
+            "Relief Pencahayaan DEM",
+            [
+                ("#1E293B", "Gelap: Lereng membelakangi matahari"),
+                ("#94A3B8", "Abu-abu Sedang: Dataran rata"),
+                ("#F8FAFC", "Terang: Lereng menghadap matahari (barat laut)"),
+            ],
+            "Simulasi bayangan matahari (altitude 45°, azimuth 315°) untuk mempertegas alur lembah Ciliwung.",
+        ),
+        "Kemiringan / Slope (°)": (
+            "Turunan Gradien DEM",
+            [
+                ("#FEF9C3", "Kuning Pucat (0 - 3°): Datar / landai"),
+                ("#F97316", "Oranye (4 - 10°): Lereng sedang"),
+                ("#991B1B", "Merah Tua (> 12°): Tebing curam bantaran sungai"),
+            ],
+            "Sudut kemiringan tanah dalam derajat; nilai terbesar muncul pada tebing curam Lembah Ciliwung.",
+        ),
+        "Arah Hadap / Aspect (°)": (
+            "Arah Kompas Lereng",
+            [
+                ("#DC2626", "0° / 360°: Menghadap Utara"),
+                ("#16A34A", "90°: Menghadap Timur"),
+                ("#0284C7", "180°: Menghadap Selatan"),
+                ("#9333EA", "270°: Menghadap Barat"),
+            ],
+            "Arah kompas kemiringan permukaan tanah yang memengaruhi sudut penerimaan sinar matahari pagi/sore.",
+        ),
+    }
+
     c_t1, c_t2 = st.columns(2)
     with c_t1:
         t_layer = st.radio(
@@ -383,8 +651,10 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
         k_t, cmap_t = t_map[t_layer]
         fig_t = px.imshow(rasters[k_t], color_continuous_scale=cmap_t, title=f"Peta {t_layer} Kota Depok")
         fig_t.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
-        fig_t.update_layout(template=PLOTLY_TEMPLATE, height=400, margin=dict(l=10, r=10, t=42, b=10))
+        fig_t.update_layout(template=PLOTLY_TEMPLATE, height=385, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_t, width="stretch")
+        t_badge, t_items, t_note = terrain_legends[t_layer]
+        _render_color_legend("Panduan Warna Terrain", t_badge, t_items, note=t_note)
 
     with c_t2:
         st.markdown("##### Analisis Jarak Pandang 3D (Viewshed) Menara Sensor IoT")
@@ -407,8 +677,17 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
         vs_z = np.where(vs["viewshed_mask"] == 1, 1.0, np.nan)
         fig_vs.add_trace(go.Heatmap(z=vs_z, colorscale=[[0, "rgba(21,128,61,0.58)"], [1, "rgba(21,128,61,0.58)"]], showscale=False))
         fig_vs.update_yaxes(autorange="reversed", showticklabels=False).update_xaxes(showticklabels=False)
-        fig_vs.update_layout(template=PLOTLY_TEMPLATE, title="Zona Hijau: Terlihat Langsung (Line-of-Sight)", height=315, margin=dict(l=10, r=10, t=38, b=10))
+        fig_vs.update_layout(template=PLOTLY_TEMPLATE, title="Zona Hijau: Terlihat Langsung (Line-of-Sight)", height=300, margin=dict(l=10, r=10, t=38, b=10))
         st.plotly_chart(fig_vs, width="stretch")
+        _render_color_legend(
+            "Panduan Warna Viewshed",
+            "Analisis Line-of-Sight 3D",
+            [
+                ("#15803D", "Hijau: Terlihat langsung dari menara sensor"),
+                ("#64748B", "Abu-abu: Terhalang kontur topografi / di luar radius"),
+            ],
+            note="Memetakan area bebas halangan kontur tanah untuk penempatan sensor cuaca/IoT nirkabel.",
+        )
 
     st.divider()
     st.markdown("##### Transek Profil Elevasi vs Suhu Permukaan (LST)")
@@ -453,7 +732,7 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
 def render_tab_3d_webgis(df: pd.DataFrame, buildings: dict[str, Any]) -> None:
     """
     Saya merender Tab 4 (Bab 14): kontrol Vertical Exaggeration, Pitch kamera,
-    layer bangunan 3D OpenStreetMap, peta WebGL 3D PyDeck, dan tombol unduh KMZ.
+    layer bangunan 3D OpenStreetMap, peta WebGL 3D PyDeck, legenda warna 3D, dan tombol unduh KMZ.
     """
     _render_section_header(
         "Modul 04 / Bab 14",
@@ -471,7 +750,22 @@ def render_tab_3d_webgis(df: pd.DataFrame, buildings: dict[str, Any]) -> None:
     show_bldg = d4.checkbox("Tampilkan Bangunan 3D OSM", value=True)
 
     deck = build_3d_deck(df, buildings, metric_3d[1], exaggeration=ve_val, pitch=pitch_val, show_prism=True, show_buildings=show_bldg)
-    st.pydeck_chart(deck, width="stretch", height=540)
+    st.pydeck_chart(deck, width="stretch", height=520)
+
+    is_temp = metric_3d[1] in ("SUHII_C", "LST_C")
+    _render_color_legend(
+        f"Legenda 3D — {metric_3d[0]}",
+        "WebGL 3D (PyDeck + OSM)" if not is_temp else "Termal 3D (Landsat 9 + OSM)",
+        [
+            ("#1E82E6", "Biru Rendah: Zona sejuk (Hutan & Danau UI)"),
+            ("#4BE1A0", "Hijau-Toska: Suhu menengah / transisi"),
+            ("#FAAF19", "Kuning-Oranye: Panas permukiman"),
+            ("#E11E0F", "Merah Tinggi: Hotspot ekstrem Margonda & Beji"),
+            ("#CBD5E1", "Abu-abu Poligon: 5.809 Bangunan 3D OSM"),
+        ],
+        note="Tinggi tiap kolom prisma merepresentasikan besarnya variabel terpilih (dipertegas oleh slider Vertical Exaggeration). Arahkan kursor ke kolom untuk membaca nilai detail.",
+        is_thermal=is_temp,
+    )
 
     kmz_path = config.EXPORT_DIR / "Depok_UHI_3D_Prism.kmz"
     if kmz_path.exists():
@@ -564,4 +858,14 @@ def render_tab_xai_simulator(
     df_sim = df.copy()
     df_sim["Delta_LST_C"] = sim["delta_c"]
     deck_sim = build_3d_deck(df_sim, buildings, "Delta_LST_C", exaggeration=1.8, pitch=50, show_prism=True, show_buildings=False, palette_mode="cooling")
-    st.pydeck_chart(deck_sim, width="stretch", height=440)
+    st.pydeck_chart(deck_sim, width="stretch", height=430)
+    _render_color_legend(
+        "Legenda Simulasi Pendinginan 3D",
+        "Prediksi Random Forest (Delta LST)",
+        [
+            ("#1478DC", "Biru Datar (~0 °C): Zona sudah sejuk / perubahan kecil"),
+            ("#14B4C8", "Biru-Toska Sedang (-1 s/d -2 °C): Penurunan suhu moderat"),
+            ("#14F08C", "Hijau-Toska Tinggi (-3 s/d -5 °C): Efek pendinginan terkuat"),
+        ],
+        note="Semakin tinggi kolom toska pada peta 3D, semakin besar penurunan suhu (°C) yang diprediksi model jika intervensi BGI diterapkan pada lokasi tersebut.",
+    )
