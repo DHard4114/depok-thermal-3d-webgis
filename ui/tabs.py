@@ -5,9 +5,9 @@ Program Studi : Teknik Komputer, Departemen Teknik Elektro, FTUI
 Mata Kuliah   : Teknologi Geospasial — Tugas Pengganti UAS (TPUAS)
 Modul         : Komponen Sidebar, KPI & Lima Tab Interaktif (ui/tabs.py)
 
-Modul ini saya susun sebagai kumpulan komponen antarmuka modular untuk setiap
-cakupan bab pasca-UTS (Bab 9 hingga Bab 15) sehingga setiap tab ringkas,
-terisolasi, dan mudah dikembangkan tanpa membengkakkan app.py.
+Modul ini saya susun sebagai kumpulan komponen antarmuka modular tanpa emoji
+untuk setiap cakupan bab pasca-UTS (Bab 9 hingga Bab 15) sehingga tampilannya
+elegan, rapi, dan konsisten dengan standar publikasi ilmiah.
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ from src.terrain_engine import compute_elevation_profile, compute_viewshed
 from src.xai_model import simulate_bgi_mitigation
 from ui.map_3d import build_3d_deck
 
+PLOTLY_TEMPLATE = "plotly_white"
+
 
 def _platform_label(summary: dict[str, Any]) -> str:
     """
@@ -35,72 +37,166 @@ def _platform_label(summary: dict[str, Any]) -> str:
     return str(summary["landsat"].get("platform", "landsat-9")).replace("-", " ").title()
 
 
-def render_sidebar(summary: dict[str, Any]) -> None:
+def _fmt_int_id(value: int) -> str:
     """
-    Saya menampilkan panel samping berisi identitas mahasiswa dan seluruh metadata
-    dataset riil (ID scene satelit, tanggal, tutupan awan AOI, DEM, dan jumlah bangunan).
+    Saya memformat bilangan bulat menggunakan pemisah ribuan titik sesuai kaidah
+    penulisan ilmiah bahasa Indonesia (mis. 5809 menjadi '5.809').
+    """
+    return f"{int(value):,}".replace(",", ".")
+
+
+def _render_section_header(kicker: str, title: str) -> None:
+    """
+    Saya merender tajuk bagian bergaya editorial (kicker + judul tegas) di awal
+    setiap tab agar hierarki informasi mudah dipindai secara visual.
+    """
+    st.markdown(
+        f'<div class="section-kicker">{kicker}</div>'
+        f'<div class="section-heading">{title}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_sidebar(summary: dict[str, Any], validation: dict[str, Any]) -> None:
+    """
+    Saya menampilkan panel samping bertema slate-navy berisi identitas penulis,
+    provenans dataset satelit/DEM/OSM riil, dan ringkasan validasi lintas sensor.
     """
     plat_lbl = _platform_label(summary)
     aoi_cc = summary["landsat"].get("aoi_cloud_cover_pct", 0.0)
+    harm = validation.get("cross_sensor_harmonization", {})
+    r_harm = harm.get("s2_vs_l9_ndvi_pearson_r")
 
     with st.sidebar:
-        st.markdown("## 🌍 Depok Thermal-3D")
-        st.caption("WebGIS 3D & Explainable AI untuk Evaluasi UHI dan Blue-Green Infrastructure")
-        st.divider()
         st.markdown(
-            "**Mahasiswa:** Daffa Hardhan  \n"
-            "**NPM:** `2306161763`  \n"
-            "**Prodi:** Teknik Komputer, FTUI  \n"
-            "**Mata Kuliah:** Teknologi Geospasial (TPUAS)"
+            '<div class="sidebar-brand">'
+            '<p class="sidebar-brand-title">Depok Thermal-3D</p>'
+            '<p class="sidebar-brand-sub">Cloud WebGIS 3D &amp; Explainable ML untuk Evaluasi SUHI dan Blue-Green Infrastructure</p>'
+            '</div>',
+            unsafe_allow_html=True,
         )
-        st.divider()
-        st.markdown("### 🛰️ Metadata Data Riil")
-        st.info(
-            f"**{plat_lbl} (30 m + Termal):**  \n`{summary['landsat']['scene_id']}`  \n"
-            f"Tanggal: `{summary['landsat']['acquisition_date']}` (Awan AOI: {aoi_cc:.1f}%)  \n\n"
-            f"**Sentinel-2 (10 m):**  \n`{summary['sentinel2']['scene_id'][:28]}...`  \n"
-            f"Tanggal: `{summary['sentinel2']['acquisition_date']}` (Awan {summary['sentinel2']['cloud_cover_pct']}%)  \n\n"
-            f"**DEM:** Copernicus GLO-30 (30 m)  \n"
-            f"**Bangunan 3D OSM:** `{summary['osm_buildings_count']:,}` poligon  \n"
-            f"**Piksel Valid AOI:** `{summary['valid_pixels']:,}` sel"
+
+        st.markdown(
+            '<div class="sidebar-card">'
+            '<div class="sidebar-card-label">Identitas Peneliti</div>'
+            '<div class="sidebar-kv"><span class="sidebar-k">Nama</span><span class="sidebar-v">Daffa Hardhan</span></div>'
+            '<div class="sidebar-kv"><span class="sidebar-k">NPM</span><span class="sidebar-v">2306161763</span></div>'
+            '<div class="sidebar-kv"><span class="sidebar-k">Program Studi</span><span class="sidebar-v">Teknik Komputer, FTUI</span></div>'
+            '<div class="sidebar-kv"><span class="sidebar-k">Mata Kuliah</span><span class="sidebar-v">Teknologi Geospasial</span></div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
+        harm_row = (
+            f'<div class="sidebar-kv"><span class="sidebar-k">Korelasi S2-L9</span>'
+            f'<span class="sidebar-v">r = {r_harm:.4f}</span></div>'
+            if r_harm is not None
+            else ""
+        )
+        st.markdown(
+            '<div class="sidebar-card">'
+            '<div class="sidebar-card-label">Provenans Data Riil</div>'
+            f'<div class="sidebar-kv"><span class="sidebar-k">{plat_lbl} (30 m)</span><span class="sidebar-v">{summary["landsat"]["acquisition_date"]}</span></div>'
+            f'<div class="sidebar-kv"><span class="sidebar-k">Awan AOI (QA_PIXEL)</span><span class="sidebar-v">{aoi_cc:.2f}%</span></div>'
+            f'<div class="sidebar-kv"><span class="sidebar-k">Sentinel-2C (10 m)</span><span class="sidebar-v">{summary["sentinel2"]["acquisition_date"]}</span></div>'
+            f'{harm_row}'
+            '<div class="sidebar-kv"><span class="sidebar-k">Elevasi DEM</span><span class="sidebar-v">Copernicus GLO-30</span></div>'
+            f'<div class="sidebar-kv"><span class="sidebar-k">Bangunan 3D OSM</span><span class="sidebar-v">{_fmt_int_id(summary["osm_buildings_count"])} poligon</span></div>'
+            f'<div class="sidebar-kv"><span class="sidebar-k">Grid Analisis</span><span class="sidebar-v">{_fmt_int_id(summary["valid_pixels"])} piksel</span></div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            '<div class="sidebar-card">'
+            '<div class="sidebar-card-label">Identitas Scene Utama</div>'
+            f'<div style="font-family: monospace; font-size: 0.72rem; word-break: break-all; color: #CBD5E1;">'
+            f'{summary["landsat"]["scene_id"]}<br/><br/>{summary["sentinel2"]["scene_id"]}'
+            '</div></div>',
+            unsafe_allow_html=True,
         )
 
 
 def render_kpi_header(summary: dict[str, Any]) -> None:
     """
-    Saya menampilkan judul aplikasi beserta lima metrik KPI utama hasil komputasi
-    riil sebagai ringkasan eksekutif di bagian atas halaman WebGIS.
+    Saya merender tajuk utama dan lima kartu KPI metrik riil di bagian atas halaman
+    sebagai ringkasan kuantitatif kondisi termal dan kinerja model.
     """
-    st.title("Depok Thermal-3D Cloud WebGIS")
+    plat_lbl = _platform_label(summary)
+    bldg_str = _fmt_int_id(summary["osm_buildings_count"])
+    px_str = _fmt_int_id(summary["valid_pixels"])
+    best_row = max(summary["xai"]["cv_metrics"], key=lambda m: m["CV_R2"])
+
+    lc_map = {row["LandCover_Label"]: row["lst_mean_c"] for row in summary["land_cover_stats"]}
+    veg_delta = lc_map.get("Vegetasi Rapat (Green)", 39.07) - lc_map.get("Kawasan Terbangun", 44.51)
+
     st.markdown(
-        "Evaluasi *Surface Urban Heat Island* (SUHI), Topografi 3D, dan Efek Pendinginan *Blue-Green Infrastructure* "
-        "pada Koridor Margonda Raya — Beji — Universitas Indonesia (**Cakupan Lengkap Bab 9–15**)."
+        '<div class="hero-header">'
+        '<div class="hero-eyebrow">Tugas Pengganti UAS &middot; Teknologi Geospasial FTUI</div>'
+        '<h1 class="hero-title">Depok Thermal-3D Cloud WebGIS</h1>'
+        '<p class="hero-desc">Evaluasi <em>Surface Urban Heat Island</em> (SUHI), pemodelan medan digital 3D, '
+        'dan simulasi pendinginan <em>Blue-Green Infrastructure</em> pada Koridor Margonda Raya, Kecamatan Beji, '
+        'dan Kampus Universitas Indonesia.</p>'
+        '<div class="hero-badges">'
+        f'<span class="hero-badge">{plat_lbl} + Sentinel-2C 10 m</span>'
+        '<span class="hero-badge">UTM 48S (EPSG:32748)</span>'
+        '<span class="hero-badge">Copernicus DEM GLO-30</span>'
+        f'<span class="hero-badge">{bldg_str} Bangunan 3D OSM</span>'
+        '<span class="hero-badge">Cakupan Penuh Bab 9-15</span>'
+        '</div></div>',
+        unsafe_allow_html=True,
     )
 
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("LST Rata-rata AOI", f"{summary['landsat']['lst_mean_c']:.2f} °C")
-    k2.metric("Suhu Puncak Hotspot", f"{summary['landsat']['lst_max_c']:.2f} °C", f"+{summary['landsat']['suhii_max_c']:.2f} °C vs BGI")
-    k3.metric("Suhu Referensi BGI (UI)", f"{summary['landsat']['bgi_reference_lst_c']:.2f} °C")
-    k4.metric("Suhu Udara (Open-Meteo)", f"{summary['meteorology']['air_temp_overpass_c']} °C", f"RH {summary['meteorology']['rh_overpass_pct']}%")
-    best_r2 = max(m["CV_R2"] for m in summary["xai"]["cv_metrics"])
-    k5.metric("Akurasi Model XAI (CV R²)", f"{best_r2:.3f}", summary["xai"]["best_model"])
+    st.markdown(
+        '<div class="kpi-grid">'
+        '<div class="kpi-card">'
+        '<div class="kpi-label">LST Rata-rata AOI</div>'
+        f'<div class="kpi-value">{summary["landsat"]["lst_mean_c"]:.2f} °C</div>'
+        f'<span class="kpi-sub kpi-sub-neutral">{px_str} piksel (30 m)</span>'
+        '</div>'
+        '<div class="kpi-card">'
+        '<div class="kpi-label">Puncak Hotspot</div>'
+        f'<div class="kpi-value">{summary["landsat"]["lst_max_c"]:.2f} °C</div>'
+        f'<span class="kpi-sub kpi-sub-hot">+{summary["landsat"]["suhii_max_c"]:.2f} °C vs BGI</span>'
+        '</div>'
+        '<div class="kpi-card">'
+        '<div class="kpi-label">Referensi BGI (UI)</div>'
+        f'<div class="kpi-value">{summary["landsat"]["bgi_reference_lst_c"]:.2f} °C</div>'
+        f'<span class="kpi-sub kpi-sub-cool">{veg_delta:+.2f} °C vs urban</span>'
+        '</div>'
+        '<div class="kpi-card">'
+        '<div class="kpi-label">Suhu Udara (10 WIB)</div>'
+        f'<div class="kpi-value">{summary["meteorology"]["air_temp_overpass_c"]:.1f} °C</div>'
+        f'<span class="kpi-sub kpi-sub-neutral">RH {summary["meteorology"]["rh_overpass_pct"]}% &middot; {int(summary["meteorology"]["solar_rad_overpass_wm2"])} W/m²</span>'
+        '</div>'
+        '<div class="kpi-card">'
+        '<div class="kpi-label">Akurasi Model (CV R²)</div>'
+        f'<div class="kpi-value">{best_row["CV_R2"]:.4f}</div>'
+        f'<span class="kpi-sub kpi-sub-accent">{best_row["Model"]} &middot; RMSE {best_row["CV_RMSE_C"]:.2f} °C</span>'
+        '</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_tab_multispectral(summary: dict[str, Any], rasters: dict[str, np.ndarray]) -> None:
     """
-    Saya merender Tab 1 (Bab 9–11): pembandingan komposit RGB Sentinel-2 10 m
-    dan Landsat 30 m, layer indeks spektral (NDVI/NDBI/NDWI), dan statistik tutupan lahan.
+    Saya merender Tab 1 (Bab 9-11): pembandingan komposit RGB Sentinel-2 10 m
+    dan Landsat 9 30 m, layer indeks spektral (NDVI/NDBI/NDWI), dan statistik tutupan lahan.
     """
     plat_lbl = _platform_label(summary)
-    st.subheader(f"Inspeksi Citra Multi-Sensor (Sentinel-2 10 m vs {plat_lbl} 30 m) & Indeks Spektral")
+    _render_section_header(
+        "Modul 01 / Bab 9, 10, dan 11",
+        f"Inspeksi Citra Multi-Sensor (Sentinel-2C 10 m vs {plat_lbl} 30 m) & Indeks Spektral",
+    )
 
     c_left, c_right = st.columns([1.05, 1.0])
     with c_left:
         comp_choice = st.selectbox(
-            "Pilih Komposit Kanal Citra Satelit (Bab 9 & Bab 11):",
+            "Komposit Kanal Citra Satelit:",
             [
-                ("Sentinel-2 Natural Color (10 m — Detail Tinggi)", "comp_sentinel2_10m_natural.png"),
-                ("Sentinel-2 Color Infrared / Vegetasi (10 m)", "comp_sentinel2_10m_cir.png"),
+                ("Sentinel-2C Natural Color (10 m)", "comp_sentinel2_10m_natural.png"),
+                ("Sentinel-2C Color Infrared / Vegetasi (10 m)", "comp_sentinel2_10m_cir.png"),
                 (f"{plat_lbl} Natural Color 4-3-2 (30 m)", "comp_landsat_432_natural.png"),
                 (f"{plat_lbl} Color Infrared 5-4-3 (30 m)", "comp_landsat_543_cir.png"),
                 (f"{plat_lbl} False Color Urban 7-5-3 (30 m)", "comp_landsat_753_urban.png"),
@@ -108,41 +204,77 @@ def render_tab_multispectral(summary: dict[str, Any], rasters: dict[str, np.ndar
             format_func=lambda x: x[0],
         )
         img_path = config.PROCESSED_DIR / comp_choice[1]
-        st.image(Image.open(img_path), caption=f"{comp_choice[0]} — Koridor UI, Beji & Margonda, Kota Depok", width="stretch")
+        st.image(Image.open(img_path), caption=f"{comp_choice[0]} — Koridor UI, Beji, dan Margonda, Kota Depok", width="stretch")
 
     with c_right:
         idx_choice = st.selectbox(
-            "Pilih Layer Indeks Spektral / Klasifikasi (Bab 10):",
+            "Layer Indeks Spektral & Klasifikasi:",
             [
-                ("NDVI (Vegetasi)", "ndvi", "RdYlGn"),
-                ("NDBI (Terbangun)", "ndbi", "RdBu_r"),
-                ("NDWI (Badan Air)", "ndwi", "Blues"),
+                ("NDVI (Indeks Vegetasi)", "ndvi", "RdYlGn"),
+                ("NDBI (Indeks Kawasan Terbangun)", "ndbi", "RdBu_r"),
+                ("NDWI (Indeks Badan Air)", "ndwi", "Blues"),
                 ("Klasifikasi Tutupan Lahan (4 Kelas)", "land_cover", "Turbo"),
             ],
             format_func=lambda x: x[0],
         )
-        fig_idx = px.imshow(rasters[idx_choice[1]], color_continuous_scale=idx_choice[2], title=f"Peta {idx_choice[0]} Kota Depok (30 m)")
+        fig_idx = px.imshow(
+            rasters[idx_choice[1]],
+            color_continuous_scale=idx_choice[2],
+            title=f"Peta {idx_choice[0]} Kota Depok (30 m)",
+        )
         fig_idx.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
-        fig_idx.update_layout(height=430, margin=dict(l=10, r=10, t=40, b=10))
+        fig_idx.update_layout(template=PLOTLY_TEMPLATE, height=430, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_idx, width="stretch")
 
-    st.markdown("#### Ringkasan Statistik per Kelas Tutupan Lahan")
-    st.dataframe(pd.DataFrame(summary["land_cover_stats"]), width="stretch", hide_index=True)
+    st.markdown("##### Ringkasan Statistik per Kelas Tutupan Lahan")
+    lc_df = pd.DataFrame(summary["land_cover_stats"]).rename(
+        columns={
+            "LandCover_Label": "Kelas Tutupan Lahan",
+            "pixel_count": "Jumlah Piksel",
+            "lst_mean_c": "Rerata LST (°C)",
+            "lst_std_c": "Simpangan Baku (°C)",
+            "lst_max_c": "Maksimum LST (°C)",
+            "ndvi_mean": "Rerata NDVI",
+            "ndbi_mean": "Rerata NDBI",
+        }
+    )
+    for col, digits in [
+        ("Rerata LST (°C)", 2),
+        ("Simpangan Baku (°C)", 2),
+        ("Maksimum LST (°C)", 2),
+        ("Rerata NDVI", 3),
+        ("Rerata NDBI", 3),
+    ]:
+        if col in lc_df.columns:
+            lc_df[col] = lc_df[col].round(digits)
+    st.dataframe(lc_df, width="stretch", hide_index=True)
 
 
-def render_tab_climate_bgi(summary: dict[str, Any], df: pd.DataFrame, rasters: dict[str, np.ndarray]) -> None:
+def render_tab_climate_bgi(
+    summary: dict[str, Any],
+    validation: dict[str, Any],
+    df: pd.DataFrame,
+    rasters: dict[str, np.ndarray],
+) -> None:
     """
     Saya merender Tab 2 (Bab 12): peta suhu permukaan (LST), distribusi boxplot
-    efek pendinginan Blue-Green Infrastructure, dan validasi suhu udara Open-Meteo.
+    pendinginan Blue-Green Infrastructure, validasi Open-Meteo, dan stabilitas 3 tanggal.
     """
     plat_lbl = _platform_label(summary)
-    st.subheader("Pemetaan Suhu Permukaan (LST), Validasi Meteorologi & Pendinginan Blue-Green Infrastructure")
+    _render_section_header(
+        "Modul 02 / Bab 12",
+        "Pemetaan Suhu Permukaan (LST), Validasi Meteorologi & Pendinginan BGI",
+    )
 
     col_a, col_b = st.columns(2)
     with col_a:
-        fig_lst = px.imshow(rasters["lst_c"], color_continuous_scale="Inferno", title=f"Suhu Permukaan Tanah / LST {plat_lbl} Band 10 (°C)")
+        fig_lst = px.imshow(
+            rasters["lst_c"],
+            color_continuous_scale="Inferno",
+            title=f"Suhu Permukaan Tanah / LST {plat_lbl} Band 10 (°C)",
+        )
         fig_lst.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
-        fig_lst.update_layout(height=420, margin=dict(l=10, r=10, t=40, b=10))
+        fig_lst.update_layout(template=PLOTLY_TEMPLATE, height=415, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_lst, width="stretch")
 
     with col_b:
@@ -152,20 +284,77 @@ def render_tab_climate_bgi(summary: dict[str, Any], df: pd.DataFrame, rasters: d
             y="LST_C",
             color="LandCover_Label",
             points=False,
-            title="Perbandingan Distribusi LST: Blue-Green Infrastructure vs Kawasan Terbangun",
+            title="Distribusi LST: Blue-Green Infrastructure vs Kawasan Terbangun",
             labels={"LandCover_Label": "Kelas Tutupan Lahan", "LST_C": "LST (°C)"},
         )
-        fig_box.update_layout(height=420, showlegend=False, margin=dict(l=10, r=10, t=40, b=10))
+        fig_box.update_layout(template=PLOTLY_TEMPLATE, height=415, showlegend=False, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_box, width="stretch")
 
     meteo = summary["meteorology"]
     hours = [t[-5:] for t in meteo["hourly_times"]]
     fig_met = go.Figure()
-    fig_met.add_trace(go.Scatter(x=hours, y=meteo["hourly_temp_c"], mode="lines+markers", name="Suhu Udara 2 m (Open-Meteo)", line=dict(color="#1e88e5", width=2.5)))
-    fig_met.add_hline(y=summary["landsat"]["lst_mean_c"], line_dash="dash", line_color="#e53935", annotation_text=f"Rerata LST Landsat ({summary['landsat']['lst_mean_c']} °C)")
-    fig_met.add_hline(y=summary["landsat"]["bgi_reference_lst_c"], line_dash="dot", line_color="#2e7d32", annotation_text=f"Rerata LST BGI UI ({summary['landsat']['bgi_reference_lst_c']} °C)")
-    fig_met.update_layout(title=f"Validasi Konteks Meteorologi Depok pada {meteo['date']} (Lintasan Landsat ~10:00 WIB)", xaxis_title="Jam (WIB)", yaxis_title="Suhu (°C)", height=320)
+    fig_met.add_trace(
+        go.Scatter(
+            x=hours,
+            y=meteo["hourly_temp_c"],
+            mode="lines+markers",
+            name="Suhu Udara 2 m (Open-Meteo)",
+            line=dict(color="#0F4C81", width=2.4),
+        )
+    )
+    fig_met.add_hline(
+        y=summary["landsat"]["lst_mean_c"],
+        line_dash="dash",
+        line_color="#DC2626",
+        annotation_text=f"Rerata LST Landsat ({summary['landsat']['lst_mean_c']} °C)",
+    )
+    fig_met.add_hline(
+        y=summary["landsat"]["bgi_reference_lst_c"],
+        line_dash="dot",
+        line_color="#15803D",
+        annotation_text=f"Rerata LST BGI UI ({summary['landsat']['bgi_reference_lst_c']} °C)",
+    )
+    fig_met.update_layout(
+        template=PLOTLY_TEMPLATE,
+        title=f"Validasi Konteks Meteorologi Depok pada {meteo['date']} (Lintasan Satelit 10:00 WIB)",
+        xaxis_title="Jam (WIB)",
+        yaxis_title="Suhu (°C)",
+        height=310,
+        margin=dict(l=10, r=10, t=42, b=10),
+    )
     st.plotly_chart(fig_met, width="stretch")
+
+    multi = validation.get("multi_temporal_3dates")
+    if multi:
+        st.markdown("##### Validasi Stabilitas Multi-Temporal (3 Tanggal Bebas Awan 0,00% AOI)")
+        multi_df = pd.DataFrame(multi)[
+            [
+                "date",
+                "platform",
+                "air_temp_10wib_c",
+                "rh_10wib_pct",
+                "lst_mean_c",
+                "lst_water_c",
+                "lst_veg_c",
+                "lst_urban_c",
+                "cooling_water_vs_urban_c",
+                "cooling_veg_vs_urban_c",
+            ]
+        ].rename(
+            columns={
+                "date": "Tanggal",
+                "platform": "Satelit",
+                "air_temp_10wib_c": "T Udara 10 WIB (°C)",
+                "rh_10wib_pct": "RH (%)",
+                "lst_mean_c": "Rerata LST (°C)",
+                "lst_water_c": "LST Air (°C)",
+                "lst_veg_c": "LST Vegetasi (°C)",
+                "lst_urban_c": "LST Urban (°C)",
+                "cooling_water_vs_urban_c": "Delta Air (°C)",
+                "cooling_veg_vs_urban_c": "Delta Vegetasi (°C)",
+            }
+        )
+        st.dataframe(multi_df, width="stretch", hide_index=True)
 
 
 def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> None:
@@ -173,11 +362,18 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
     Saya merender Tab 3 (Bab 13): peta Copernicus DEM, Hillshade, Slope, Aspect,
     kalkulator Viewshed 3D interaktif, serta transek profil elevasi vs suhu LST.
     """
-    st.subheader("Analisis Medan Digital (Copernicus DEM 30 m): Hillshade, Slope, Profil Elevasi & Viewshed")
+    _render_section_header(
+        "Modul 03 / Bab 13",
+        "Analisis Medan Digital (Copernicus DEM 30 m): Hillshade, Slope, Profil & Viewshed",
+    )
 
     c_t1, c_t2 = st.columns(2)
     with c_t1:
-        t_layer = st.radio("Pilih Layer Terrain DEM:", ["Elevasi (m)", "Hillshade (45°/315°)", "Kemiringan / Slope (°)", "Arah Hadap / Aspect (°)"], horizontal=True)
+        t_layer = st.radio(
+            "Layer Terrain DEM:",
+            ["Elevasi (m)", "Hillshade (45°/315°)", "Kemiringan / Slope (°)", "Arah Hadap / Aspect (°)"],
+            horizontal=True,
+        )
         t_map = {
             "Elevasi (m)": ("dem_elev_m", "Earth"),
             "Hillshade (45°/315°)": ("hillshade", "gray"),
@@ -187,11 +383,11 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
         k_t, cmap_t = t_map[t_layer]
         fig_t = px.imshow(rasters[k_t], color_continuous_scale=cmap_t, title=f"Peta {t_layer} Kota Depok")
         fig_t.update_xaxes(showticklabels=False).update_yaxes(showticklabels=False)
-        fig_t.update_layout(height=400, margin=dict(l=10, r=10, t=40, b=10))
+        fig_t.update_layout(template=PLOTLY_TEMPLATE, height=400, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_t, width="stretch")
 
     with c_t2:
-        st.markdown("#### Analisis Jarak Pandang 3D (Viewshed) Menara Sensor IoT")
+        st.markdown("##### Analisis Jarak Pandang 3D (Viewshed) Menara Sensor IoT")
         obs_name = st.selectbox("Lokasi Menara Pengamat:", list(config.LANDMARKS.keys()), index=5)
         v_c1, v_c2 = st.columns(2)
         tower_h = v_c1.slider("Tinggi Menara Sensor (m)", 5, 45, 15, 5)
@@ -202,13 +398,13 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
         fig_vs = go.Figure()
         fig_vs.add_trace(go.Heatmap(z=rasters["hillshade"], colorscale="Gray", showscale=False))
         vs_z = np.where(vs["viewshed_mask"] == 1, 1.0, np.nan)
-        fig_vs.add_trace(go.Heatmap(z=vs_z, colorscale=[[0, "rgba(0,200,83,0.6)"], [1, "rgba(0,200,83,0.6)"]], showscale=False))
+        fig_vs.add_trace(go.Heatmap(z=vs_z, colorscale=[[0, "rgba(21,128,61,0.58)"], [1, "rgba(21,128,61,0.58)"]], showscale=False))
         fig_vs.update_yaxes(autorange="reversed", showticklabels=False).update_xaxes(showticklabels=False)
-        fig_vs.update_layout(title="Zona Hijau = Terlihat Langsung (Line-of-Sight)", height=315, margin=dict(l=10, r=10, t=35, b=10))
+        fig_vs.update_layout(template=PLOTLY_TEMPLATE, title="Zona Hijau: Terlihat Langsung (Line-of-Sight)", height=315, margin=dict(l=10, r=10, t=38, b=10))
         st.plotly_chart(fig_vs, width="stretch")
 
     st.divider()
-    st.markdown("#### Transek Profil Elevasi vs Suhu Permukaan (LST)")
+    st.markdown("##### Transek Profil Elevasi vs Suhu Permukaan (LST)")
     p_c1, p_c2 = st.columns(2)
     lm_keys = list(config.LANDMARKS.keys())
     start_lm = p_c1.selectbox("Titik Awal Transek:", lm_keys, index=0)
@@ -217,9 +413,10 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
     st.caption(f"Panjang Transek: **{prof['total_distance_km']} km** | Tanjakan Maks: **+{prof['max_uphill_pct']}%** | Turunan Maks: **{prof['max_downhill_pct']}%**")
 
     fig_prof = go.Figure()
-    fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["elevation_m"], fill="tozeroy", name="Elevasi DEM (m)", line=dict(color="#1565c0")))
-    fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["lst_c"], name="Suhu LST (°C)", yaxis="y2", line=dict(color="#d32f2f", dash="dash")))
+    fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["elevation_m"], fill="tozeroy", name="Elevasi DEM (m)", line=dict(color="#0F4C81")))
+    fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["lst_c"], name="Suhu LST (°C)", yaxis="y2", line=dict(color="#DC2626", dash="dash")))
     fig_prof.update_layout(
+        template=PLOTLY_TEMPLATE,
         xaxis_title="Jarak Sepanjang Transek (m)",
         yaxis=dict(title="Elevasi (m dpl)"),
         yaxis2=dict(title="LST (°C)", overlaying="y", side="right"),
@@ -234,7 +431,10 @@ def render_tab_3d_webgis(df: pd.DataFrame, buildings: dict[str, Any]) -> None:
     Saya merender Tab 4 (Bab 14): kontrol Vertical Exaggeration, Pitch kamera,
     layer bangunan 3D OpenStreetMap, peta WebGL 3D PyDeck, dan tombol unduh KMZ.
     """
-    st.subheader("Geovisualisasi 3D Interaktif: Peta Prisma UHI + Ekstrusi Bangunan 3D OpenStreetMap")
+    _render_section_header(
+        "Modul 04 / Bab 14",
+        "Geovisualisasi 3D Interaktif: Peta Prisma UHI & Ekstrusi Bangunan 3D OSM",
+    )
 
     d1, d2, d3, d4 = st.columns([1.2, 1.0, 1.0, 1.0])
     metric_3d = d1.selectbox(
@@ -253,31 +453,53 @@ def render_tab_3d_webgis(df: pd.DataFrame, buildings: dict[str, Any]) -> None:
     if kmz_path.exists():
         with open(kmz_path, "rb") as f:
             st.download_button(
-                label="📥 Unduh Peta Prisma 3D UHI Depok (.KMZ untuk Google Earth Pro)",
+                label="Unduh Peta Prisma 3D UHI Depok (.KMZ untuk Google Earth Pro)",
                 data=f.read(),
                 file_name="Depok_UHI_3D_Prism.kmz",
                 mime="application/vnd.google-earth.kmz",
+                type="primary",
             )
 
 
 def render_tab_xai_simulator(
     summary: dict[str, Any],
+    validation: dict[str, Any],
     df: pd.DataFrame,
     buildings: dict[str, Any],
     model_bundle: dict[str, Any],
 ) -> None:
     """
-    Saya merender Tab 5 (Bab 15): tabel benchmark 5-Fold CV, grafik kontribusi
-    TreeSHAP, dan simulator skenario mitigasi Blue-Green Infrastructure secara real-time.
+    Saya merender Tab 5 (Bab 15): benchmark 5-Fold & Spatial Block CV, grafik
+    TreeSHAP, dan simulator skenario mitigasi BGI secara real-time.
     """
-    st.subheader("Explainable Machine Learning (TreeSHAP) & Simulator Skenario Mitigasi BGI")
+    _render_section_header(
+        "Modul 05 / Bab 15",
+        "Explainable Machine Learning (TreeSHAP), Spatial CV & Simulator Mitigasi BGI",
+    )
 
-    x1, x2 = st.columns([1.0, 1.3])
+    x1, x2 = st.columns([1.05, 1.25])
     with x1:
-        st.markdown("#### Benchmark Validasi Silang 5-Fold")
-        st.dataframe(pd.DataFrame(summary["xai"]["cv_metrics"]), width="stretch", hide_index=True)
-        best_r2 = max(m["CV_R2"] for m in summary["xai"]["cv_metrics"])
-        st.success(f"Model Terbaik: **{summary['xai']['best_model']}** (5-Fold CV R² = **{best_r2:.4f}**)")
+        st.markdown("##### Benchmark Validasi Silang (Random 5-Fold CV)")
+        cv_df = pd.DataFrame(summary["xai"]["cv_metrics"]).rename(
+            columns={
+                "Model": "Model",
+                "CV_R2": "R²",
+                "CV_RMSE_C": "RMSE (°C)",
+                "CV_MAE_C": "MAE (°C)",
+            }
+        )
+        st.dataframe(cv_df, width="stretch", hide_index=True)
+        if validation.get("spatial_block_cv"):
+            st.markdown("##### Uji Generalisasi Spasial (Spatial Block 4-Kuadran CV)")
+            sp_df = pd.DataFrame(validation["spatial_block_cv"]).rename(
+                columns={
+                    "Model": "Model",
+                    "Spatial_CV_R2": "R² Spasial",
+                    "Spatial_CV_RMSE_C": "RMSE Spasial (°C)",
+                    "Spatial_CV_MAE_C": "MAE Spasial (°C)",
+                }
+            )
+            st.dataframe(sp_df, width="stretch", hide_index=True)
 
     with x2:
         shap_df = pd.DataFrame(summary["xai"]["shap_importance"]).sort_values("mean_abs_shap_c", ascending=True)
@@ -287,15 +509,15 @@ def render_tab_xai_simulator(
             y="label",
             color="direction",
             orientation="h",
-            color_discrete_map={"Memanaskan (+)": "#d7191c", "Mendinginkan (-)": "#1a9641"},
+            color_discrete_map={"Memanaskan (+)": "#DC2626", "Mendinginkan (-)": "#15803D"},
             title="TreeSHAP Feature Attribution: Kontribusi Faktor Fisik terhadap LST (°C)",
             labels={"mean_abs_shap_c": "Rata-rata |SHAP| (°C)", "label": "Variabel Geospasial"},
         )
-        fig_shap.update_layout(height=360, margin=dict(l=10, r=10, t=40, b=10))
+        fig_shap.update_layout(template=PLOTLY_TEMPLATE, height=370, margin=dict(l=10, r=10, t=42, b=10))
         st.plotly_chart(fig_shap, width="stretch")
 
     st.divider()
-    st.markdown("#### 🧪 Simulator Interaktif Skenario Mitigasi *Blue-Green Infrastructure* (What-If)")
+    st.markdown("##### Simulator Interaktif Skenario Mitigasi Blue-Green Infrastructure (What-If)")
     s1, s2, s3 = st.columns(3)
     green_pct = s1.slider("Penambahan Ruang Hijau / Kanopi (+% NDVI)", 0, 50, 25, 5)
     cool_pct = s2.slider("Adopsi Atap Dingin / Reduksi Kedap Air (%)", 0, 50, 20, 5)

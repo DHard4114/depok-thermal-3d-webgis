@@ -65,8 +65,15 @@ def load_all_artifacts() -> dict[str, Any]:
         with open(bldg_path, encoding="utf-8") as f:
             buildings_geojson = json.load(f)
 
+    validation = {}
+    val_path = config.PROCESSED_DIR / "scientific_validation.json"
+    if val_path.exists():
+        with open(val_path, encoding="utf-8") as f:
+            validation = json.load(f)
+
     return {
         "summary": summary,
+        "validation": validation,
         "df": df,
         "rasters": rasters,
         "buildings": buildings_geojson,
