@@ -4,7 +4,8 @@
 **NPM:** 2306161763  
 **Program Studi:** Teknik Komputer, Departemen Teknik Elektro, Fakultas Teknik Universitas Indonesia (FTUI)  
 **Mata Kuliah:** Teknologi Geospasial — Tugas Pengganti UAS (TPUAS)  
-**Repositori:** https://github.com/DHard4114/depok-thermal-3d-webgis
+**Repositori:** https://github.com/DHard4114/depok-thermal-3d-webgis  
+**Video Presentasi & Demo (YouTube Unlisted):** https://youtu.be/b_VBAb1RjV8
 
 ---
 
