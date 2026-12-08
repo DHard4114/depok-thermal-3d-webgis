@@ -157,10 +157,13 @@ def compute_elevation_profile(
         ndvis.append(float(ndvi[r, c]) if np.isfinite(ndvi[r, c]) else None)
 
     step_m = total_dist_m / max(n_samples - 1, 1)
-    slopes_pct = [
-        ((elevs[i + 1] - elevs[i]) / step_m) * 100.0
-        for i in range(len(elevs) - 1)
-    ]
+    if step_m <= 1e-9:
+        slopes_pct = [0.0] * max(len(elevs) - 1, 0)
+    else:
+        slopes_pct = [
+            ((elevs[i + 1] - elevs[i]) / step_m) * 100.0
+            for i in range(len(elevs) - 1)
+        ]
     up = [s for s in slopes_pct if s > 0]
     dn = [s for s in slopes_pct if s < 0]
 
@@ -184,6 +187,7 @@ def compute_viewshed(
     observer_height_m: float = 15.0,
     target_offset_m: float = 1.5,
     max_radius_m: float = 2500.0,
+    save_output: bool = True,
 ) -> dict[str, Any]:
     """
     Saya menghitung peta jarak pandang 3D (Viewshed Line-of-Sight) dari satu titik
@@ -239,7 +243,8 @@ def compute_viewshed(
 
     vis_count = int(visible.sum())
     vis_pct = (vis_count / max(in_radius_cells, 1)) * 100.0
-    save_geotiff(visible.astype(np.float32), config.PROCESSED_DIR / "depok_viewshed.tif", grid)
+    if save_output:
+        save_geotiff(visible.astype(np.float32), config.PROCESSED_DIR / "depok_viewshed.tif", grid)
 
     return {
         "observer_latlon": observer_latlon,

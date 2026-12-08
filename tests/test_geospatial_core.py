@@ -29,7 +29,7 @@ if str(ROOT_DIR) not in sys.path:
 import config
 from src.kmz_exporter import _thermal_kml_color
 from src.satellite_pipeline import build_reference_grid
-from src.terrain_engine import compute_hillshade, compute_slope_and_aspect
+from src.terrain_engine import compute_elevation_profile, compute_hillshade, compute_slope_and_aspect
 from src.urban_morphology import _estimate_building_height_m
 from ui.map_3d import thermal_rgb
 
@@ -55,6 +55,18 @@ class TestGeospatialCore(unittest.TestCase):
         self.assertAlmostEqual(float(np.max(slope_deg)), 0.0, places=4)
         self.assertAlmostEqual(float(np.max(slope_pct)), 0.0, places=4)
         self.assertTrue(np.allclose(hs, hs[0, 0], atol=1e-3))
+
+    def test_elevation_profile_same_start_end_safe(self) -> None:
+        """Saya memastikan compute_elevation_profile aman dari ZeroDivisionError saat titik awal dan akhir sama."""
+        grid = build_reference_grid()
+        dem = np.full((grid["height"], grid["width"]), 70.0, dtype=np.float32)
+        lst = np.full((grid["height"], grid["width"]), 40.0, dtype=np.float32)
+        ndvi = np.full((grid["height"], grid["width"]), 0.4, dtype=np.float32)
+        pt = config.LANDMARKS["Hutan Kota & Danau Kenanga UI"]
+        prof = compute_elevation_profile(dem, lst, ndvi, grid, pt, pt)
+        self.assertEqual(prof["total_distance_km"], 0.0)
+        self.assertEqual(prof["max_uphill_pct"], 0.0)
+        self.assertEqual(prof["max_downhill_pct"], 0.0)
 
     def test_osm_height_estimation_priority(self) -> None:
         """Saya menguji prioritas estimasi tinggi bangunan OSM: height eksplisit > levels > fallback tipe bangunan."""

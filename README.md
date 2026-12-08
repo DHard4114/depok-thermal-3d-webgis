@@ -101,7 +101,7 @@ depok-thermal-3d-webgis/
 ├── scripts/
 │   └── run_pipeline.py            # Orkestrator pipeline end-to-end dari akuisisi cloud hingga ekspor artefak
 ├── tests/
-│   └── test_geospatial_core.py    # 5 unit test komputasi geospasial, indeks spektral, & integritas artefak
+│   └── test_geospatial_core.py    # 6 unit test komputasi geospasial, indeks spektral, & integritas artefak
 ├── docs/
 │   └── images/                    # Tangkapan layar verifikasi WebGIS 3D & bukti pencarian gap Scopus AI
 └── data/
@@ -206,7 +206,7 @@ streamlit run app.py
 ### Perintah Tambahan (Pengujian, Re-Run Pipeline, & Google Earth Pro)
 
 ```powershell
-# 1. Menjalankan seluruh pengujian unit & pemeriksaan integritas artefak (5/5 OK)
+# 1. Menjalankan seluruh pengujian unit & pemeriksaan integritas artefak (6/6 OK)
 python -m unittest discover -s tests -v
 
 # 2. (Opsional) Menarik & mengolah ulang seluruh data satelit, DEM, OSM, model XAI, grafik, & KMZ dari cloud

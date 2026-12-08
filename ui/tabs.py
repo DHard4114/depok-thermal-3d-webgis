@@ -392,7 +392,14 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
         v_c1, v_c2 = st.columns(2)
         tower_h = v_c1.slider("Tinggi Menara Sensor (m)", 5, 45, 15, 5)
         rad_m = v_c2.slider("Radius Pantau (m)", 800, 3000, 2000, 200)
-        vs = compute_viewshed(rasters["dem_elev_m"], grid, config.LANDMARKS[obs_name], observer_height_m=float(tower_h), max_radius_m=float(rad_m))
+        vs = compute_viewshed(
+            rasters["dem_elev_m"],
+            grid,
+            config.LANDMARKS[obs_name],
+            observer_height_m=float(tower_h),
+            max_radius_m=float(rad_m),
+            save_output=False,
+        )
         st.caption(f"Elevasi Tanah: **{vs['observer_ground_elev_m']} m** | Area Terlihat: **{vs['visible_area_km2']} km² ({vs['visibility_pct']}%)**")
 
         fig_vs = go.Figure()
@@ -409,21 +416,38 @@ def render_tab_terrain(rasters: dict[str, np.ndarray], grid: dict[str, Any]) -> 
     lm_keys = list(config.LANDMARKS.keys())
     start_lm = p_c1.selectbox("Titik Awal Transek:", lm_keys, index=0)
     end_lm = p_c2.selectbox("Titik Akhir Transek:", lm_keys, index=4)
-    prof = compute_elevation_profile(rasters["dem_elev_m"], rasters["lst_c"], rasters["ndvi"], grid, config.LANDMARKS[start_lm], config.LANDMARKS[end_lm])
-    st.caption(f"Panjang Transek: **{prof['total_distance_km']} km** | Tanjakan Maks: **+{prof['max_uphill_pct']}%** | Turunan Maks: **{prof['max_downhill_pct']}%**")
+    if start_lm == end_lm:
+        st.info(
+            "Titik awal dan titik akhir transek saat ini sama. Pilih dua lokasi yang berbeda "
+            "untuk membandingkan profil elevasi dan perubahan suhu permukaan (LST)."
+        )
+    else:
+        prof = compute_elevation_profile(
+            rasters["dem_elev_m"],
+            rasters["lst_c"],
+            rasters["ndvi"],
+            grid,
+            config.LANDMARKS[start_lm],
+            config.LANDMARKS[end_lm],
+        )
+        st.caption(
+            f"Panjang Transek: **{prof['total_distance_km']} km** | "
+            f"Tanjakan Maks: **+{prof['max_uphill_pct']}%** | "
+            f"Turunan Maks: **{prof['max_downhill_pct']}%**"
+        )
 
-    fig_prof = go.Figure()
-    fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["elevation_m"], fill="tozeroy", name="Elevasi DEM (m)", line=dict(color="#0F4C81")))
-    fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["lst_c"], name="Suhu LST (°C)", yaxis="y2", line=dict(color="#DC2626", dash="dash")))
-    fig_prof.update_layout(
-        template=PLOTLY_TEMPLATE,
-        xaxis_title="Jarak Sepanjang Transek (m)",
-        yaxis=dict(title="Elevasi (m dpl)"),
-        yaxis2=dict(title="LST (°C)", overlaying="y", side="right"),
-        height=300,
-        margin=dict(l=10, r=10, t=20, b=10),
-    )
-    st.plotly_chart(fig_prof, width="stretch")
+        fig_prof = go.Figure()
+        fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["elevation_m"], fill="tozeroy", name="Elevasi DEM (m)", line=dict(color="#0F4C81")))
+        fig_prof.add_trace(go.Scatter(x=prof["distance_m"], y=prof["lst_c"], name="Suhu LST (°C)", yaxis="y2", line=dict(color="#DC2626", dash="dash")))
+        fig_prof.update_layout(
+            template=PLOTLY_TEMPLATE,
+            xaxis_title="Jarak Sepanjang Transek (m)",
+            yaxis=dict(title="Elevasi (m dpl)"),
+            yaxis2=dict(title="LST (°C)", overlaying="y", side="right"),
+            height=300,
+            margin=dict(l=10, r=10, t=20, b=10),
+        )
+        st.plotly_chart(fig_prof, width="stretch")
 
 
 def render_tab_3d_webgis(df: pd.DataFrame, buildings: dict[str, Any]) -> None:
